@@ -24,9 +24,20 @@ button { font:inherit; cursor:pointer; border:1px solid var(--trait); background
 button[aria-pressed="true"] { background:var(--texte); color:var(--carte); }
 .grille { display:grid; gap:14px; grid-template-columns:repeat(12, 1fr); padding-bottom:40px; }
 .carte { background:var(--carte); border:1px solid var(--trait); border-radius:12px; padding:14px; min-width:0; }
-.c12 { grid-column:span 12; } .c8 { grid-column:span 8; } .c6 { grid-column:span 6; } .c4 { grid-column:span 4; }
-.tuile { grid-column:span 3; } .tuile b { display:block; font-size:1.55rem; }
-@media (max-width:820px) { .c8, .c6, .c4 { grid-column:span 12; } .tuile { grid-column:span 6; } }
+.c8 { grid-column:span 8; min-width:0; } .c4 { grid-column:span 4; }
+#assistant { position:sticky; top:14px; align-self:start; }
+.pile section { display:grid; gap:14px; } .pile section[hidden], .choix[hidden] { display:none; }
+.tuiles { display:grid; grid-template-columns:1fr 1fr; gap:14px; } .tuiles b { display:block; font-size:1.6rem; }
+.onglets { max-width:1200px; margin:0 auto 14px; padding:0 16px; display:flex; gap:4px; overflow-x:auto; }
+.onglets button { border:0; border-bottom:3px solid transparent; border-radius:0; background:none; white-space:nowrap; }
+.onglets button[aria-selected="true"] { border-color:var(--s1); font-weight:600; }
+input[type=range] { width:100%; margin:12px 0; padding:0; accent-color:var(--s1); }
+.jauge { position:relative; height:12px; margin-top:12px; border-radius:6px; background:var(--trait); }
+.jauge i { position:absolute; top:0; bottom:0; border-radius:6px; transition:left .15s, width .15s; }
+@media (prefers-reduced-motion: no-preference) {
+  .pile section > * { animation:entree .35s ease both; }
+  @keyframes entree { from { opacity:0; transform:translateY(8px); } } }
+@media (max-width:820px) { .c8, .c4 { grid-column:span 12; } #assistant { position:static; } }
 .defile { overflow-x:auto; }
 table { width:100%; border-collapse:collapse; font-size:.88rem; font-variant-numeric:tabular-nums; }
 th, td { padding:5px 8px; border-bottom:1px solid var(--trait); text-align:right; white-space:nowrap; }
@@ -53,18 +64,51 @@ input { flex:1; min-width:0; font:inherit; padding:8px; border-radius:8px; borde
   <b>fictif</b>. Ce n'est pas un conseil en investissement.</p>
   <div class="choix" id="choix" role="group" aria-label="Choix du fonds"></div>
 </header>
+<nav class="onglets" id="onglets" role="tablist" aria-label="Rubriques">
+  <button role="tab" data-o="performance">Performance</button>
+  <button role="tab" data-o="risque">Risque et alertes</button>
+  <button role="tab" data-o="commissions">Commissions</button>
+  <button role="tab" data-o="scenarios">Scénarios de taux</button>
+</nav>
 <main class="grille">
-  <div class="carte tuile">Rendement du fonds<b id="t-fonds"></b><span class="doux">depuis le début</span></div>
-  <div class="carte tuile">Référence<b id="t-ref"></b><span class="doux">même période</span></div>
-  <div class="carte tuile">Tracking error<b id="t-te"></b><span class="doux">écart habituel à la référence</span></div>
-  <div class="carte tuile">Ratio d'information<b id="t-ri"></b><span class="doux">gain pour ce risque</span></div>
-
-  <section class="carte c8">
-    <h2>Fonds et référence (base 100)</h2>
-    <div class="legende"><span><i style="background:var(--s1)"></i>Fonds</span><span><i style="background:var(--s2)"></i>Référence synthétique</span></div>
-    <div id="graphe"></div><div id="bulle" class="doux">Passez la souris sur la courbe.</div>
-  </section>
-  <section class="carte c4">
+  <div class="c8 pile">
+    <section data-vue="performance">
+      <div class="tuiles">
+        <div class="carte">Rendement du fonds<b id="t-fonds"></b><span class="doux">depuis fin 2021</span></div>
+        <div class="carte">Référence<b id="t-ref"></b><span class="doux">même période</span></div>
+      </div>
+      <div class="carte">
+        <h2>Fonds et référence (base 100)</h2>
+        <div class="legende"><span><i style="background:var(--s1)"></i>Fonds</span><span><i style="background:var(--s2)"></i>Référence synthétique</span></div>
+        <div id="graphe"></div><div id="bulle" class="doux">Passez la souris sur la courbe.</div>
+      </div>
+      <div class="carte"><h2>Performance par année</h2><div class="defile" id="annees"></div></div>
+    </section>
+    <section data-vue="risque">
+      <div class="tuiles">
+        <div class="carte">Tracking error<b id="t-te"></b><span class="doux">taille habituelle des écarts à la référence, sur un an</span></div>
+        <div class="carte">Ratio d'information<b id="t-ri"></b><span class="doux">excès obtenu pour ce risque ; négatif = il a coûté</span></div>
+      </div>
+      <div class="carte"><h2>Alertes du mandat</h2><p class="doux">« À vérifier » : la fourchette publiée déborde de la limite, on ne peut pas conclure.</p><div class="defile" id="alertes"></div></div>
+    </section>
+    <section data-vue="commissions">
+      <div class="carte"><h2>Commissions (encours simulé, MAD)</h2>
+        <p class="doux">Fixe : 0,20 % de l'actif. Variable : 15 % du gain au-dessus de la référence, zéro si le fonds est en perte. Les erreurs de facture ont été placées volontairement pour démontrer le contrôle.</p>
+        <div class="defile" id="commissions"></div></div>
+    </section>
+    <section data-vue="scenarios">
+      <div class="carte"><h2>Et si tous les taux bougeaient ?</h2>
+        <p class="doux" id="pf"></p>
+        <label for="curseur">Variation des taux : <b id="c-taux"></b></label>
+        <input type="range" id="curseur">
+        <div class="tuiles"><div>Gain ou perte<b id="c-effet"></b></div><div>Nouvelle valeur<b id="c-valeur"></b></div></div>
+        <div class="jauge" aria-hidden="true"><i id="c-barre"></i></div>
+      </div>
+      <div class="carte"><h2>Et si la courbe se déformait ?</h2><div class="defile" id="scenarios"></div></div>
+      <div class="carte"><h2>Pourquoi ce portefeuille simulé a-t-il gagné ou perdu ?</h2><p class="doux" id="periode"></p><div class="defile" id="pnl"></div></div>
+    </section>
+  </div>
+  <aside class="carte c4" id="assistant">
     <h2>Assistant</h2>
     <p class="doux">Posez une question sur ce tableau de bord. Les réponses d'une IA peuvent contenir des erreurs.</p>
     <div class="choix" id="suggestions"><button type="button" id="commenter">✨ Commenter ce fonds</button>
@@ -72,13 +116,7 @@ input { flex:1; min-width:0; font:inherit; padding:8px; border-radius:8px; borde
       <button type="button" data-q="Pourquoi la référence est-elle synthétique, et quelles sont ses limites ?">Pourquoi cette référence ?</button></div>
     <div id="fil" aria-live="polite"></div>
     <form id="question"><input id="saisie" maxlength="500" placeholder="Qu'est-ce que la tracking error ?" aria-label="Votre question"><button>Envoyer</button></form>
-  </section>
-
-  <section class="carte c6"><h2>Performance par année</h2><div class="defile" id="annees"></div></section>
-  <section class="carte c6"><h2>Alertes du mandat</h2><div class="defile" id="alertes"></div></section>
-  <section class="carte c6"><h2>Commissions (encours simulé, MAD)</h2><div class="defile" id="commissions"></div></section>
-  <section class="carte c6"><h2>Portefeuille simulé : et si les taux bougeaient ?</h2><p class="doux" id="pf"></p><div class="defile" id="scenarios"></div></section>
-  <section class="carte c12"><h2>Pourquoi le portefeuille simulé a-t-il gagné ou perdu ?</h2><p class="doux" id="periode"></p><div class="defile" id="pnl"></div></section>
+  </aside>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -116,6 +154,32 @@ function graphe(points) {
 }
 
 let choisi = null;
+$("onglets").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  [...$("onglets").children].forEach(c => c.setAttribute("aria-selected", c === b));
+  document.querySelectorAll("[data-vue]").forEach(v => { v.hidden = v.dataset.vue !== b.dataset.o; });
+  $("commenter").hidden = $("choix").hidden = b.dataset.o === "scenarios"; // portefeuille simule : ne depend pas du fonds
+});
+($("onglets").querySelector(`[data-o="${location.hash.slice(1)}"]`) || $("onglets").firstElementChild).click();
+
+// Les valeurs viennent de data.json, calculees en Python : ici on ne fait que les lire.
+function installerCurseur(points, depart) {
+  const c = $("curseur"), pas = points[1][0] - points[0][0];
+  c.min = points[0][0]; c.max = points[points.length - 1][0]; c.step = pas; c.value = 100;
+  const maxi = Math.max(...points.map(p => Math.abs(p[1] - depart)));
+  c.oninput = () => {
+    const [pb, valeur] = points.find(p => p[0] === +c.value), effet = valeur - depart;
+    const couleur = effet < 0 ? "var(--alerte)" : "var(--ok)", largeur = Math.abs(effet) / maxi * 50;
+    $("c-taux").textContent = (pb > 0 ? "+" : "") + nb(pb / 100, 1) + " point";
+    $("c-effet").textContent = (effet > 0 ? "+" : "") + nb(effet) + " MAD";
+    $("c-effet").style.color = couleur;
+    $("c-valeur").textContent = nb(valeur) + " MAD";
+    $("c-barre").style.cssText = `background:${couleur};width:${largeur}%;left:${effet < 0 ? 50 - largeur : 50}%`;
+  };
+  c.oninput();
+}
+
 function afficher(f) {
   choisi = f;
   const dernier = f.evolution[f.evolution.length - 1];
@@ -146,8 +210,9 @@ fetch("data.json").then(r => r.json()).then(d => {
     if (i === 0) b.click();
   });
   const p = d.portefeuille_simule;
-  $("pf").textContent = `Valeur ${nb(p.valeur)} MAD · duration ${nb(p.duration, 2)} · key durations ` +
+  $("pf").textContent = `Portefeuille simulé de bons du Trésor (ce n'est aucun des fonds A à D). Valeur ${nb(p.valeur)} MAD · duration ${nb(p.duration, 2)} · key durations ` +
     Object.entries(p.key_durations).map(([k, v]) => `${k} ans : ${nb(v, 2)}`).join(", ");
+  installerCurseur(p.curseur, Math.round(p.valeur));
   $("scenarios").innerHTML = table(["Scénario", "Effet (MAD)"], p.scenarios.map(s => [echappe(s.nom), nb(s.effet)]));
   $("periode").textContent = `Du ${jour(d.pnl.debut)} au ${jour(d.pnl.fin)}`;
   $("pnl").innerHTML = table(["Cause", "MAD"], [["Portage (intérêts)", nb(d.pnl.portage)], ["Roll-down (l'échéance approche)", nb(d.pnl.roll_down)],
@@ -180,10 +245,17 @@ $("question").addEventListener("submit", async e => {
   try {
     const r = await fetch("/api/assistant", {method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({question: texte, historique})});
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.erreur);
-    attente.textContent = d.reponse;
-    historique.push({role: "user", content: texte}, {role: "assistant", content: d.reponse});
+    if (!r.ok) throw new Error((await r.json()).erreur);
+    const lecteur = r.body.getReader(), decodeur = new TextDecoder();
+    let reponse = "";
+    for (;;) {
+      const {done, value} = await lecteur.read();
+      if (done) break;
+      reponse += decodeur.decode(value, {stream: true});
+      attente.innerHTML = echappe(reponse).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+      $("fil").scrollTop = $("fil").scrollHeight;
+    }
+    historique.push({role: "user", content: texte}, {role: "assistant", content: reponse});
   } catch (err) {
     attente.textContent = "L'assistant n'est pas disponible" + (err.message ? " : " + err.message : ".");
   }

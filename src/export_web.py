@@ -57,6 +57,8 @@ def exporter(base, vrais_noms=False):
                               for k in POINTS_CLES},
             "scenarios": [{"nom": nom, "effet": valeur_portefeuille(courbe, choc) - total}
                           for nom, choc in SCENARIOS.items()],
+            # curseur du site : [points de base, valeur du portefeuille recalculee]
+            "curseur": [[pb, round(valeur_portefeuille(courbe, pb / 10000))] for pb in range(-200, 201, 10)],
         },
         "pnl": {"debut": DEBUT.isoformat(), "fin": FIN.isoformat(), **pnl,
                 "variations_taux": {str(k): v for k, v in variations.items()}},

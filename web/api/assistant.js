@@ -8,8 +8,10 @@ const appels = new Map();
 
 // Les courbes sont trop longues pour le modele : on ne garde que les resultats,
 // plus le cumul depuis le debut (le dernier point de la courbe, en base 100).
+const { curseur, ...portefeuille } = donnees.portefeuille_simule;
 const resume = JSON.stringify({
   ...donnees,
+  portefeuille_simule: portefeuille,
   fonds: donnees.fonds.map(({ evolution, ...reste }) => {
     const [debut] = evolution[0];
     const [fin, fonds, reference] = evolution[evolution.length - 1];
@@ -59,6 +61,7 @@ module.exports = async function (req, res) {
       body: JSON.stringify({
         model: MODELE,
         max_tokens: 1200,
+        stream: true,
         messages: [{ role: "system", content: CONSIGNES }, ...passe, { role: "user", content: question }],
       }),
     });
@@ -66,11 +69,30 @@ module.exports = async function (req, res) {
       console.error("Hugging Face", reponse.status, await reponse.text());
       return res.status(502).json({ erreur: "le modele ne repond pas" });
     }
-    const texte = (await reponse.json()).choices?.[0]?.message?.content;
-    if (!texte) return res.status(502).json({ erreur: "reponse vide du modele" });
-    return res.status(200).json({ reponse: texte });
+    // Le modele envoie des lignes "data: {...}" ; on ne transmet au visiteur que le texte.
+    const decodeur = new TextDecoder();
+    let tampon = "";
+    let commence = false;
+    for await (const morceau of reponse.body) {
+      tampon += decodeur.decode(morceau, { stream: true });
+      const lignes = tampon.split("\n");
+      tampon = lignes.pop(); // derniere ligne peut-etre incomplete
+      for (const ligne of lignes) {
+        if (!ligne.startsWith("data:") || ligne.includes("[DONE]")) continue;
+        const texte = JSON.parse(ligne.slice(5)).choices?.[0]?.delta?.content;
+        if (!texte) continue;
+        if (!commence) {
+          res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
+          commence = true;
+        }
+        res.write(texte);
+      }
+    }
+    if (!commence) return res.status(502).json({ erreur: "reponse vide du modele" });
+    return res.end();
   } catch (erreur) {
     console.error(erreur);
+    if (res.headersSent) return res.end("\n[reponse interrompue]");
     return res.status(502).json({ erreur: "le modele est injoignable" });
   }
 };
