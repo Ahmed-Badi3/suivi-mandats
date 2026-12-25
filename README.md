@@ -1,0 +1,47 @@
+# Suivi de mandats de gestion obligataire
+
+Projet pédagogique sur données publiques ou simulées. Ce n'est pas un conseil en investissement,
+et il ne reproduit les outils d'aucune institution.
+
+## Aperçu
+
+![Tableau de bord : performance et alertes](docs/tableau_de_bord.png)
+
+*Référence synthétique et mandat fictif.*
+
+## Ce que fait le projet
+1. Compare chaque fonds à sa référence, par mois, trimestre et année.
+2. Mesure la tracking error et le ratio d'information.
+3. Enregistre les alertes du mandat (tracking error, duration).
+4. Calcule les commissions et les compare à une facture simulée.
+
+## Limites
+- La duration n'est publiée qu'en fourchette ; la concentration par émetteur n'est pas contrôlée.
+- Quelques dates de courbe des taux manquent.
+
+## Données
+- VL et actif net de 4 OPCVM : ASFIM (hebdomadaire, depuis fin 2021).
+- Courbe des taux de référence : Bank Al-Maghrib.
+- Mandat : **fictif**.
+
+## Hypothèses
+- Benchmark **synthétique** (ce n'est pas le MBI) : taux à 5 ans et duration 4,5 (obligataire),
+  taux à 3 mois en portage seul (monétaire).
+- Encours **simulé** de 100 millions MAD par fonds, qui évolue comme la VL.
+- Commission variable nulle si l'excès ou la performance du fonds est négative.
+- Factures **simulées**, avec deux erreurs placées volontairement pour démontrer le contrôle.
+
+## Lancer le projet
+Copier `.env.example` en `.env`, créer la base `suivi_mandats`, exécuter `sql/01_schema.sql`, puis :
+
+    pip install -r requirements.txt
+    python -m src.collecte.asfim
+    python -m src.collecte.bkam
+    # exécuter sql/03_mandat.sql
+    python -m src.calculs.benchmark
+    python -m src.calculs.performance
+    python -m src.calculs.risque
+    python -m src.controles.mandat
+    python -m src.calculs.commissions
+    # exécuter sql/02_vues.sql (vues pour Power BI)
+    pytest
