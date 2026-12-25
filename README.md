@@ -14,6 +14,12 @@ et il ne reproduit les outils d'aucune institution.
 2. Mesure la tracking error et le ratio d'information.
 3. Enregistre les alertes du mandat (tracking error, duration).
 4. Calcule les commissions et les compare à une facture simulée.
+5. Portefeuille **simulé** : duration, key durations et scénarios de taux.
+6. PNL expliqué : portage, roll-down, effet taux, résiduel.
+7. Rapport mensuel et tableau de bord Power BI (première page).
+
+Documents : [rapport du projet (PDF)](docs/rapport_projet.pdf), [rapport mensuel](docs/rapport_2026-12.md),
+[fiches par indicateur](fiches/).
 
 ## Limites
 - La duration n'est publiée qu'en fourchette ; la concentration par émetteur n'est pas contrôlée.
@@ -44,4 +50,8 @@ Copier `.env.example` en `.env`, créer la base `suivi_mandats`, exécuter `sql/
     python -m src.controles.mandat
     python -m src.calculs.commissions
     # exécuter sql/02_vues.sql (vues pour Power BI)
+    python -m src.calculs.portefeuille
+    python -m src.calculs.pnl
+    python -m src.rapport
+    python -m src.rapport_projet   # PDF, demande Chrome ou Edge
     pytest
