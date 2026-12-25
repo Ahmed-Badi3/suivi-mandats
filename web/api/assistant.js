@@ -18,12 +18,12 @@ function decrireFonds(f) {
   const erreurs = f.commissions.filter((c) => Math.abs(c.ecart) > 100);
   return [
     `## ${f.nom} (${f.categorie}${f.societe ? ", gere par " + f.societe : ""})`,
-    `Depuis le ${jour(f.evolution[0][0])} jusqu'au ${jour(fin)} : fonds ${pct(fonds / 100 - 1)}, reference ${pct(reference / 100 - 1)}.`,
+    `Depuis le ${jour(f.evolution[0][0])} jusqu'au ${jour(fin)} : fonds ${pct(fonds / 100 - 1)}, reference ${pct(reference / 100 - 1)}, ecart total ${pct((fonds - reference) / 100).replace(" %", " points")}.`,
     ...f.annees.map((a) => `${a.annee} : fonds ${pct(a.fonds)}, reference ${pct(a.reference)}, exces ${pct(a.exces)}, objectif ${a.objectif_atteint ? "atteint" : "non atteint"}.`),
-    `Tracking error sur 60 mois : ${pct(f.tracking_error).slice(1)}. Ratio d'information : ${f.ratio_information.toFixed(2).replace(".", ",")}.`,
+    `Tracking error sur 60 mois : ${pct(f.tracking_error).slice(1)} (information generale, aucune limite ne s'y applique). Ratio d'information : ${f.ratio_information.toFixed(2).replace(".", ",")}.`,
     te.length
-      ? `Limite de tracking error (36 mois glissants, maximum ${te[0].limite}) : ${te.length} mois en depassement, du ${jour(te[0].date)} au ${jour(te[te.length - 1].date)}. ${te.some((a) => a.statut === "en_cours") ? "Depassement EN COURS." : "Aucun depassement en cours aujourd'hui."}`
-      : "Limite de tracking error (36 mois glissants) : aucun depassement.",
+      ? `Controle du mandat, calcul separe sur 36 mois glissants, maximum ${te[0].limite.replace(".", ",")} : ${te.length} mois en depassement, du ${jour(te[0].date)} au ${jour(te[te.length - 1].date)}. ${te.some((a) => a.statut === "en_cours") ? "Depassement EN COURS." : "Aucun depassement en cours aujourd'hui."}`
+      : "Controle du mandat, calcul separe de la tracking error sur 36 mois glissants : aucun depassement.",
     duree
       ? `Duration : fourchette publiee de ${duree.observe.match(/[\d,]+/g).join(" a ")} ans, limite de ${duree.limite} ans. Statut "a verifier" : la fourchette deborde de la limite, on ne peut pas conclure.`
       : "Duration : conforme.",

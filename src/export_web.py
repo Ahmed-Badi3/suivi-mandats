@@ -11,6 +11,14 @@ from src.calculs.portefeuille import (POINTS_CLES, SCENARIOS, SIMULE_PORTEFEUILL
                                       key_duration, prix, valeur_portefeuille)
 from src.db import RACINE, connexion
 
+# Fichiers de web/logos, repris de la page des membres de l'ASFIM
+LOGOS = {
+    "CDG CAPITAL GESTION": "cdgcapital.png",
+    "BMCE CAPITAL GESTION": "bmcecapital.png",
+    "VALORIS MANAGEMENT": "valorismanagement.png",
+    "WAFA GESTION": "wafagestion.png",
+}
+
 
 def exporter(base, vrais_noms=True):
     q = lambda sql, *p: base.execute(sql, p).fetchall()
@@ -21,6 +29,7 @@ def exporter(base, vrais_noms=True):
         fonds.append({
             "nom": nom if vrais_noms else f"Fonds {'ABCDEFGH'[rang]}",
             "societe": societe if vrais_noms else None,
+            "logo": LOGOS.get(societe) if vrais_noms else None,
             "categorie": categorie,
             "evolution": [[d.isoformat(), round(float(a), 2), round(float(b), 2)] for d, a, b in q(
                 """SELECT date_valeur, fonds_base_100, benchmark_base_100 FROM vue_evolution
