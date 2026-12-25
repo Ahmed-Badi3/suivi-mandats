@@ -6,8 +6,17 @@ const MODELE = process.env.HF_MODEL || "openai/gpt-oss-120b:cheapest";
 const MAX_PAR_MINUTE = 6; // par visiteur ; protection simple, propre a chaque instance du serveur
 const appels = new Map();
 
-// Les courbes sont trop longues pour le modele : on ne garde que les resultats.
-const resume = JSON.stringify({ ...donnees, fonds: donnees.fonds.map(({ evolution, ...reste }) => reste) });
+// Les courbes sont trop longues pour le modele : on ne garde que les resultats,
+// plus le cumul depuis le debut (le dernier point de la courbe, en base 100).
+const resume = JSON.stringify({
+  ...donnees,
+  fonds: donnees.fonds.map(({ evolution, ...reste }) => {
+    const [debut] = evolution[0];
+    const [fin, fonds, reference] = evolution[evolution.length - 1];
+    const cumul = { du: debut, au: fin, fonds: +(fonds / 100 - 1).toFixed(4), reference: +(reference / 100 - 1).toFixed(4) };
+    return { ...reste, rendement_cumule_depuis_le_debut: cumul };
+  }),
+});
 
 const CONSIGNES = `Tu es l'assistant d'un site pedagogique de suivi de mandats obligataires.
 Reponds en francais, simplement, en moins de 150 mots, sans tableau.
