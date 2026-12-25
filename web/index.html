@@ -50,7 +50,7 @@ th:first-child, td:first-child { text-align:left; }
 svg { width:100%; height:auto; touch-action:pan-y; } svg text { fill:var(--doux); font-size:11px; }
 #bulle { min-height:1.5em; font-size:.85rem; }
 .rouge { color:var(--alerte); } .vert { color:var(--ok); }
-#choix button { text-align:left; flex:1 1 230px; } #choix b, #choix small { display:block; } #choix small { opacity:.75; }
+#choix button { display:flex; flex-direction:column; align-items:center; text-align:center; flex:1 1 230px; } #choix b, #choix small { display:block; } #choix small { opacity:.75; }
 #choix img { display:block; background:#fff; border-radius:6px; padding:3px 8px; margin-bottom:8px; box-sizing:content-box; }
 #suggestions { margin:8px 0; } #suggestions button { font-size:.82rem; padding:5px 10px; }
 #commenter { border-color:var(--s1); }
@@ -61,7 +61,7 @@ form { display:flex; gap:8px; }
 input { flex:1; min-width:0; font:inherit; padding:8px; border-radius:8px; border:1px solid var(--trait);
         background:var(--carte); color:var(--texte); }
 @media (max-width:820px) { .c8, .c4 { grid-column:span 12; } #assistant { position:static; }
-  #choix button { flex-basis:100%; } #choix img { float:left; width:60px; height:36px; margin:0 12px 0 0; } }
+  #choix button { display:block; text-align:left; flex-basis:100%; } #choix img { float:left; width:60px; height:36px; margin:0 12px 0 0; } }
 </style>
 </head>
 <body>
