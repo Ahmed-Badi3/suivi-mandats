@@ -12,18 +12,18 @@ const mad = (x) => Math.round(x).toLocaleString("fr-FR") + " MAD";
 const jour = (d) => d.split("-").reverse().join("/");
 
 function decrireFonds(f) {
-  const [fin, fonds, reference] = f.evolution[f.evolution.length - 1];
   const te = f.alertes.filter((a) => a.type === "tracking_error");
   const duree = f.alertes.find((a) => a.type === "duration");
   const erreurs = f.commissions.filter((c) => Math.abs(c.ecart) > 100);
   return [
     `## ${f.nom} (${f.categorie}${f.societe ? ", gere par " + f.societe : ""})`,
-    `Depuis le ${jour(f.evolution[0][0])} jusqu'au ${jour(fin)} : fonds ${pct(fonds / 100 - 1)}, reference ${pct(reference / 100 - 1)}, ecart total ${pct((fonds - reference) / 100).replace(" %", " points")}.`,
+    ...f.periodes.map((x) => `${x.nom === "Tout" ? "Toute la periode" : "Sur " + x.nom} (du ${jour(x.debut)} au ${jour(donnees.date)}) : fonds ${pct(x.fonds)}, reference ${pct(x.reference)}, ecart ${pct(x.exces).replace(" %", " points")}.`),
     ...f.annees.map((a) => `${a.annee} : fonds ${pct(a.fonds)}, reference ${pct(a.reference)}, exces ${pct(a.exces)}, objectif ${a.objectif_atteint ? "atteint" : "non atteint"}.`),
     `Tracking error sur 60 mois : ${pct(f.tracking_error).slice(1)} (information generale, aucune limite ne s'y applique). Ratio d'information : ${f.ratio_information.toFixed(2).replace(".", ",")}.`,
     te.length
       ? `Controle du mandat, calcul separe sur 36 mois glissants, maximum ${te[0].limite.replace(".", ",")} : ${te.length} mois en depassement, du ${jour(te[0].date)} au ${jour(te[te.length - 1].date)}. ${te.some((a) => a.statut === "en_cours") ? "Depassement EN COURS." : "Aucun depassement en cours aujourd'hui."}`
       : "Controle du mandat, calcul separe de la tracking error sur 36 mois glissants : aucun depassement.",
+    `Valeur actuelle pour ce controle (36 derniers mois) : ${pct(f.controle_te.valeur).slice(1)}, maximum ${pct(f.controle_te.limite).slice(1)}, ${f.controle_te.conforme ? "conforme" : "depassement"}.`,
     duree
       ? `Duration : fourchette publiee de ${duree.observe.match(/[\d,]+/g).join(" a ")} ans, limite de ${duree.limite} ans. Statut "a verifier" : la fourchette deborde de la limite, on ne peut pas conclure.`
       : "Duration : conforme.",

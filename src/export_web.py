@@ -6,9 +6,12 @@ Par defaut : vrais noms et societes de gestion. --anonyme pour afficher Fonds A,
 import json
 import sys
 
+from src.calculs.performance import performance_depuis
 from src.calculs.pnl import DEBUT, FIN, expliquer
 from src.calculs.portefeuille import (POINTS_CLES, SCENARIOS, SIMULE_PORTEFEUILLE, duration_modifiee,
                                       key_duration, prix, valeur_portefeuille)
+from src.calculs.risque import tracking_error
+from src.controles.mandat import FENETRE
 from src.db import RACINE, connexion
 
 # Fichiers de web/logos, repris de la page des membres de l'ASFIM
@@ -26,14 +29,27 @@ def exporter(base, vrais_noms=True):
     for rang, (i, nom, societe, categorie) in enumerate(q(
             "SELECT fonds_id, nom, societe_gestion, categorie FROM fonds ORDER BY 1")):
         te, ratio = q("SELECT tracking_error, ratio_information FROM risque WHERE fonds_id = %s", i)[0]
+        points = [(d, float(a), float(b)) for d, a, b in q(
+            """SELECT date_valeur, fonds_base_100, benchmark_base_100 FROM vue_evolution
+               WHERE fonds = %s ORDER BY 1""", nom)]
+        fin = points[-1][0]
+        periodes = []
+        for libelle, cible in (("1 an", fin.replace(year=fin.year - 1)), ("3 ans", fin.replace(year=fin.year - 3)),
+                               ("Tout", points[0][0])):
+            depart, f_, b_, e_ = performance_depuis(points, cible)
+            periodes.append({"nom": libelle, "debut": depart.isoformat(), "fonds": f_, "reference": b_, "exces": e_})
+        exces_mois = [float(e) for e, in q(
+            """SELECT exces FROM performance WHERE fonds_id = %s AND type_periode = 'mois' ORDER BY periode""", i)]
+        te_mandat = float(tracking_error(exces_mois[-FENETRE:]))
+        te_max = float(q("SELECT tracking_error_max FROM mandat WHERE fonds_id = %s", i)[0][0])
         fonds.append({
             "nom": nom if vrais_noms else f"Fonds {'ABCDEFGH'[rang]}",
             "societe": societe if vrais_noms else None,
             "logo": LOGOS.get(societe) if vrais_noms else None,
             "categorie": categorie,
-            "evolution": [[d.isoformat(), round(float(a), 2), round(float(b), 2)] for d, a, b in q(
-                """SELECT date_valeur, fonds_base_100, benchmark_base_100 FROM vue_evolution
-                   WHERE fonds = %s ORDER BY 1""", nom)],
+            "evolution": [[d.isoformat(), round(a, 2), round(b, 2)] for d, a, b in points],
+            "periodes": periodes,
+            "controle_te": {"valeur": te_mandat, "limite": te_max, "conforme": te_mandat <= te_max},
             "annees": [{"annee": p, "fonds": float(f), "reference": float(b), "exces": float(e),
                         "objectif_atteint": e >= o} for p, f, b, e, o in q(
                 """SELECT p.periode, p.rendement_fonds, p.rendement_benchmark, p.exces, m.objectif_surperformance

@@ -22,6 +22,15 @@ def performance_par_periode(niveaux: pd.DataFrame, frequence: str) -> pd.DataFra
     return rendements
 
 
+def performance_depuis(points, date_cible):
+    """points : [(date, fonds, benchmark)] tries. Rendements depuis la derniere date <= date_cible
+    (ou la premiere date disponible). Renvoie (date de depart, fonds, benchmark, exces)."""
+    depart = max((p for p in points if p[0] <= date_cible), key=lambda p: p[0], default=points[0])
+    fin = points[-1]
+    fonds, benchmark = fin[1] / depart[1] - 1, fin[2] / depart[2] - 1
+    return depart[0], fonds, benchmark, fonds - benchmark
+
+
 def main():
     with connexion() as base:
         lignes = base.execute(

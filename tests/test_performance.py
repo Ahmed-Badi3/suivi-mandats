@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from src.calculs.performance import performance_par_periode
+from src.calculs.performance import performance_depuis, performance_par_periode
 
 
 def test_performance_mensuelle():
@@ -19,3 +19,13 @@ def test_annee_composee():
     dates = pd.to_datetime(["2025-12-26", "2026-06-26", "2026-12-18"])
     niveaux = pd.DataFrame({"fonds": [100, 110, 99], "benchmark": [100, 100, 100]}, index=dates)
     assert performance_par_periode(niveaux, "Y")["fonds"].tolist() == pytest.approx([-0.01])
+
+
+def test_performance_depuis():
+    points = [("2025-01-03", 100, 100), ("2025-06-06", 110, 100), ("2025-12-26", 121, 105)]
+    # cible le 10 juin : on part du 6 juin. Fonds 121/110 = +10 %, benchmark +5 %, exces +5 points
+    depart, fonds, benchmark, exces = performance_depuis(points, "2025-06-10")
+    assert depart == "2025-06-06"
+    assert (fonds, benchmark, exces) == pytest.approx((0.10, 0.05, 0.05))
+    # cible avant le debut : on part de la premiere date
+    assert performance_depuis(points, "2020-01-01")[0] == "2025-01-03"
