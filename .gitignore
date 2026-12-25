@@ -1,0 +1,17 @@
+# Secrets
+.env
+
+# Environnement virtuel (recreable avec requirements.txt)
+.venv/
+
+# Fichiers generes par Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Donnees telechargees (recreables par la collecte)
+data/brut/
+
+# Notes personnelles, non publiees
+CLAUDE.md
+.vscode/

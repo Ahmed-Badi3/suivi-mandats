@@ -1,0 +1,8 @@
+pandas
+numpy
+SQLAlchemy
+psycopg[binary]
+requests
+pytest
+python-dotenv
+openpyxl
