@@ -1,0 +1,8 @@
+.venv
+requirements.txt
+src
+tests
+sql
+pbix
+docs
+fiches
