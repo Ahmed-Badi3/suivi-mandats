@@ -46,6 +46,7 @@ th:first-child, td:first-child { text-align:left; }
 svg { width:100%; height:auto; touch-action:pan-y; } svg text { fill:var(--doux); font-size:11px; }
 #bulle { min-height:1.5em; font-size:.85rem; }
 .rouge { color:var(--alerte); } .vert { color:var(--ok); }
+#choix button { text-align:left; flex:1 1 230px; } #choix b, #choix small { display:block; } #choix small { opacity:.75; }
 #suggestions { margin:8px 0; } #suggestions button { font-size:.82rem; padding:5px 10px; }
 #commenter { border-color:var(--s1); }
 #fil { max-height:320px; overflow-y:auto; }
@@ -61,7 +62,7 @@ input { flex:1; min-width:0; font:inherit; padding:8px; border-radius:8px; borde
   <h1>Suivi de mandats de gestion obligataire</h1>
   <p class="doux" id="date"></p>
   <p class="avis">Projet pédagogique. Données publiques ou simulées. La référence est <b>synthétique</b> et le mandat
-  <b>fictif</b>. Ce n'est pas un conseil en investissement.</p>
+  <b>fictif</b> : les écarts et les alertes ne sont pas un jugement sur les sociétés de gestion citées. Ce n'est pas un conseil en investissement.</p>
   <div class="choix" id="choix" role="group" aria-label="Choix du fonds"></div>
 </header>
 <nav class="onglets" id="onglets" role="tablist" aria-label="Rubriques">
@@ -93,7 +94,8 @@ input { flex:1; min-width:0; font:inherit; padding:8px; border-radius:8px; borde
     </section>
     <section data-vue="commissions">
       <div class="carte"><h2>Commissions (encours simulé, MAD)</h2>
-        <p class="doux">Fixe : 0,20 % de l'actif. Variable : 15 % du gain au-dessus de la référence, zéro si le fonds est en perte. Les erreurs de facture ont été placées volontairement pour démontrer le contrôle.</p>
+        <p class="doux">Fixe : 0,20 % de l'actif. Variable : 15 % du gain au-dessus de la référence, zéro si le fonds est en perte. </p>
+        <p class="avis"><b>Factures inventées.</b> Les erreurs ont été placées par l'auteur du projet pour démontrer le contrôle. Aucune société de gestion citée n'a commis ces erreurs.</p>
         <div class="defile" id="commissions"></div></div>
     </section>
     <section data-vue="scenarios">
@@ -204,13 +206,13 @@ fetch("data.json").then(r => r.json()).then(d => {
   $("date").textContent = "Données arrêtées au " + jour(d.date);
   d.fonds.forEach((f, i) => {
     const b = document.createElement("button");
-    b.textContent = `${f.nom} · ${f.categorie === "monetaire" ? "monétaire" : "obligataire"}`;
+    b.innerHTML = `<b>${echappe(f.nom)}</b><small>${f.societe ? "Géré par " + echappe(f.societe) + " · " : ""}${f.categorie === "monetaire" ? "monétaire" : "obligataire"}</small>`;
     b.onclick = () => { [...$("choix").children].forEach(c => c.setAttribute("aria-pressed", c === b)); afficher(f); };
     $("choix").append(b);
     if (i === 0) b.click();
   });
   const p = d.portefeuille_simule;
-  $("pf").textContent = `Portefeuille simulé de bons du Trésor (ce n'est aucun des fonds A à D). Valeur ${nb(p.valeur)} MAD · duration ${nb(p.duration, 2)} · key durations ` +
+  $("pf").textContent = `Portefeuille simulé de bons du Trésor (ce n'est aucun des quatre fonds). Valeur ${nb(p.valeur)} MAD · duration ${nb(p.duration, 2)} · key durations ` +
     Object.entries(p.key_durations).map(([k, v]) => `${k} ans : ${nb(v, 2)}`).join(", ");
   installerCurseur(p.curseur, Math.round(p.valeur));
   $("scenarios").innerHTML = table(["Scénario", "Effet (MAD)"], p.scenarios.map(s => [echappe(s.nom), nb(s.effet)]));

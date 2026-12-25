@@ -1,7 +1,7 @@
 """Exporte les resultats de la base vers web/data.json, lu par le site.
 
 Lancer depuis la racine du projet : python -m src.export_web
-Par defaut les fonds sont anonymises (Fonds A, B...). --vrais-noms pour afficher les noms.
+Par defaut : vrais noms et societes de gestion. --anonyme pour afficher Fonds A, B...
 """
 import json
 import sys
@@ -12,13 +12,15 @@ from src.calculs.portefeuille import (POINTS_CLES, SCENARIOS, SIMULE_PORTEFEUILL
 from src.db import RACINE, connexion
 
 
-def exporter(base, vrais_noms=False):
+def exporter(base, vrais_noms=True):
     q = lambda sql, *p: base.execute(sql, p).fetchall()
     fonds = []
-    for rang, (i, nom, categorie) in enumerate(q("SELECT fonds_id, nom, categorie FROM fonds ORDER BY 1")):
+    for rang, (i, nom, societe, categorie) in enumerate(q(
+            "SELECT fonds_id, nom, societe_gestion, categorie FROM fonds ORDER BY 1")):
         te, ratio = q("SELECT tracking_error, ratio_information FROM risque WHERE fonds_id = %s", i)[0]
         fonds.append({
             "nom": nom if vrais_noms else f"Fonds {'ABCDEFGH'[rang]}",
+            "societe": societe if vrais_noms else None,
             "categorie": categorie,
             "evolution": [[d.isoformat(), round(float(a), 2), round(float(b), 2)] for d, a, b in q(
                 """SELECT date_valeur, fonds_base_100, benchmark_base_100 FROM vue_evolution
@@ -67,7 +69,7 @@ def exporter(base, vrais_noms=False):
 
 def main():
     with connexion() as base:
-        donnees = exporter(base, "--vrais-noms" in sys.argv)
+        donnees = exporter(base, "--anonyme" not in sys.argv)
     chemin = RACINE / "web" / "data.json"
     chemin.parent.mkdir(exist_ok=True)
     chemin.write_text(json.dumps(donnees, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
