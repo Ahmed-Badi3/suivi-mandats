@@ -1,0 +1,76 @@
+"""Exporte les resultats de la base vers web/data.json, lu par le site.
+
+Lancer depuis la racine du projet : python -m src.export_web
+Par defaut les fonds sont anonymises (Fonds A, B...). --vrais-noms pour afficher les noms.
+"""
+import json
+import sys
+
+from src.calculs.pnl import DEBUT, FIN, expliquer
+from src.calculs.portefeuille import (POINTS_CLES, SCENARIOS, SIMULE_PORTEFEUILLE, duration_modifiee,
+                                      key_duration, prix, valeur_portefeuille)
+from src.db import RACINE, connexion
+
+
+def exporter(base, vrais_noms=False):
+    q = lambda sql, *p: base.execute(sql, p).fetchall()
+    fonds = []
+    for rang, (i, nom, categorie) in enumerate(q("SELECT fonds_id, nom, categorie FROM fonds ORDER BY 1")):
+        te, ratio = q("SELECT tracking_error, ratio_information FROM risque WHERE fonds_id = %s", i)[0]
+        fonds.append({
+            "nom": nom if vrais_noms else f"Fonds {'ABCDEFGH'[rang]}",
+            "categorie": categorie,
+            "evolution": [[d.isoformat(), round(float(a), 2), round(float(b), 2)] for d, a, b in q(
+                """SELECT date_valeur, fonds_base_100, benchmark_base_100 FROM vue_evolution
+                   WHERE fonds = %s ORDER BY 1""", nom)],
+            "annees": [{"annee": p, "fonds": float(f), "reference": float(b), "exces": float(e),
+                        "objectif_atteint": e >= o} for p, f, b, e, o in q(
+                """SELECT p.periode, p.rendement_fonds, p.rendement_benchmark, p.exces, m.objectif_surperformance
+                   FROM performance p JOIN mandat m USING (fonds_id)
+                   WHERE p.fonds_id = %s AND p.type_periode = 'annee' ORDER BY 1""", i)],
+            "tracking_error": float(te),
+            "ratio_information": float(ratio),
+            "alertes": [{"date": d.isoformat(), "type": t, "observe": v, "limite": l, "statut": s}
+                        for d, t, v, l, s in q(
+                """SELECT date_alerte, type_limite, valeur_observee, limite, statut FROM alertes
+                   WHERE fonds_id = %s ORDER BY 1""", i)],
+            "commissions": [{"annee": p, "fixe": float(f), "variable": float(v), "ecart": float(e)}
+                            for p, f, v, e in q(
+                """SELECT periode, commission_fixe, commission_variable, ecart FROM commissions
+                   WHERE fonds_id = %s ORDER BY 1""", i)],
+        })
+
+    courbes = {jour: {m: float(t) for m, t in q(
+        "SELECT maturite_jours, taux FROM courbe_taux WHERE date_courbe = %s", jour)} for jour in (DEBUT, FIN)}
+    courbe = courbes[FIN]
+    titres = [(a, prix(n, c, a, courbe), duration_modifiee(n, c, a, courbe), n, c)
+              for _, n, c, a in SIMULE_PORTEFEUILLE]
+    total = sum(t[1] for t in titres)
+    pnl, variations = expliquer(courbes[DEBUT], courbes[FIN], (FIN - DEBUT).days)
+    return {
+        "date": max(f["evolution"][-1][0] for f in fonds),
+        "fonds": fonds,
+        "portefeuille_simule": {
+            "valeur": total,
+            "duration": sum(v * d for _, v, d, _, _ in titres) / total,
+            "key_durations": {str(k): sum(v * key_duration(n, c, a, courbe, k) for a, v, _, n, c in titres) / total
+                              for k in POINTS_CLES},
+            "scenarios": [{"nom": nom, "effet": valeur_portefeuille(courbe, choc) - total}
+                          for nom, choc in SCENARIOS.items()],
+        },
+        "pnl": {"debut": DEBUT.isoformat(), "fin": FIN.isoformat(), **pnl,
+                "variations_taux": {str(k): v for k, v in variations.items()}},
+    }
+
+
+def main():
+    with connexion() as base:
+        donnees = exporter(base, "--vrais-noms" in sys.argv)
+    chemin = RACINE / "web" / "data.json"
+    chemin.parent.mkdir(exist_ok=True)
+    chemin.write_text(json.dumps(donnees, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"{chemin} : {chemin.stat().st_size / 1000:.0f} ko, {len(donnees['fonds'])} fonds")
+
+
+if __name__ == "__main__":
+    main()
